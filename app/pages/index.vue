@@ -1,7 +1,9 @@
 <script setup lang="ts">
+const { t } = useFluent();
+
 // set up head
 useHead({
-  title: "Home",
+  title: t('home'),
 });
 
 // quick links
@@ -26,14 +28,14 @@ const quickLinks = [
     link: "https://linkedin.com/in/nikeokoronkwo",
   },
   {
-    name: "Source Code",
+    name: t('source-code'),
     icon: "ph:git-branch-light",
     hoverColor: "#F05032",
     hoverIcon: "ph:git-branch-bold",
     link: "https://github.com/nikeokoronkwo/website",
   },
   {
-    name: "Resume",
+    name: t("resume"),
     icon: "ph:file-text-light",
     hoverIcon: "ph:file-text-bold",
     action: (_ev: PointerEvent) => {},
@@ -82,6 +84,7 @@ const focusedLink = ref<string | null>(null);
           v-else
           type="button"
           :aria-label="link.name"
+          :title="link.name"
           class="text-dark dark:text-light inline-flex"
           @click="link.action"
         >

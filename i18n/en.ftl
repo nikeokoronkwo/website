@@ -13,6 +13,9 @@ projects = Projects
 about-me = About Me
 blog = Blog
 
+# homepage
+resume = Resume
+source-code = Source Code
 
 welcome = Welcome
 

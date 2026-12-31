@@ -10,6 +10,9 @@ nuxt-site-config =
 home = Ibe mbụ
 login = { -login }
 
+# homepage
+resume = Akwụkwọ Ọrụ
+source-code = Koodu Mmalite
 
 welcome = Ndoo
 quick-links = Njikọ

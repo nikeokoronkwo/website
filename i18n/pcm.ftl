@@ -16,3 +16,7 @@ nuxt-site-config =
 
 welcome = Welkom
 quick-links = Plug
+
+# Home Page
+home = Home
+source-code = Source Code
