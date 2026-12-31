@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { devtools } from '@tanstack/devtools-vite'
 import { z } from "zod";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -47,7 +48,7 @@ export default defineNuxtConfig({
 
   css: ["~/assets/css/main.css"],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), devtools()],
   },
 
   site: {

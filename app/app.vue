@@ -3,6 +3,8 @@ import { gsap } from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { SplitText } from "gsap/SplitText";
 
+import { TanStackDevtools } from '@tanstack/vue-devtools'
+
 // register gsap plugins
 gsap.registerPlugin(SplitText, ScrambleTextPlugin);
 </script>
@@ -13,4 +15,5 @@ gsap.registerPlugin(SplitText, ScrambleTextPlugin);
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <TanStackDevtools />
 </template>

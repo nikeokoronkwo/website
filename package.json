@@ -95,6 +95,8 @@
   "devDependencies": {
     "@nuxt/devtools": "^4.4.0",
     "@playwright/test": "^1.66.0",
+    "@tanstack/devtools-vite": "^0.8.8",
+    "@tanstack/vue-devtools": "^0.2.31",
     "@types/google-libphonenumber": "^7.4.31",
     "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
