@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* TODO: Have a customizable light/dark mode that varies */
+@custom-variant postlight (&:where(.postlight, .postlight *));
+@custom-variant predark (&:where(.predark, .predark *));
+
+/*
+
+*/
+
+@theme {
+  --color-light: #f6f6f3;
+  --color-dark: #0f1012;
+  --color-mist: #e2e3e0;
+  --color-steel: #8b8e93;
+
+  --font-sans: "Hanken Grotesk", -apple-system, sans-serif;
+  --font-mono: "Commit Mono", ui-monospace, monospace;
+}
+
+html {
+  background-color: var(--color-light);
+  color: var(--color-dark);
+
+  overscroll-behavior-y: none;
+}
+
+html.dark {
+  background-color: var(--color-dark);
+  color: var(--color-light);
+}

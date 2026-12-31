@@ -1,0 +1,88 @@
+name: E2E Testing
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: contains(github.event.pull_request.labels.*.name, 'release') && !github.event.pull_request.draft
+    uses: ./.github/workflows/test.yml
+
+  e2e:
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: website_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres -d website_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Disposable service containers and test-only credentials; no production secrets.
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/website_test
+      REDIS_URL: redis://redis:6379
+      BETTER_AUTH_SECRET: ci-only-auth-secret-for-disposable-e2e-tests
+      ADMIN_USER_ID: ci-admin
+      NUXT_SMTP_URL: smtp://localhost:1025
+      NUXT_SMTP_HOST: localhost
+      NUXT_SMTP_PORT: "1025"
+      NUXT_SMTP_USER: ci@example.com
+      NUXT_SMTP_PASS: ci-only
+      NUXT_OTEL_MODE: disabled
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install PNPM
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: E2E Testing
+        run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-${{ matrix.shardIndex }}-of-${{ matrix.shardTotal }}
+          path: playwright-report/
+          retention-days: 30

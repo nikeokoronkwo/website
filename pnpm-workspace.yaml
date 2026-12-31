@@ -1,0 +1,23 @@
+allowBuilds:
+  esbuild: false
+  sharp: false
+  vue-demi: false
+minimumReleaseAgeExclude:
+  - "@better-auth/core@1.7.31"
+  - "@better-auth/drizzle-adapter@1.7.31"
+  - "@better-auth/kysely-adapter@1.7.31"
+  - "@better-auth/memory-adapter@1.7.31"
+  - "@better-auth/mongo-adapter@1.7.31"
+  - "@better-auth/prisma-adapter@1.7.31"
+  - "@better-auth/telemetry@1.7.31"
+  - "@nuxtjs/mcp-toolkit@1.0.0-beta.16"
+  - better-auth@1.7.31
+  - nitro-mcp-toolkit@1.0.0-beta.16
+  - auth@1.7.31
+permissions:
+  "@nuxtjs/seo":
+    skills: true
+  drizzle-kit:
+    skills: true
+  protobufjs:
+    build: true

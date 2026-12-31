@@ -1,0 +1,75 @@
+services:
+  web:
+    container_name: nikechukwu.com
+    build: .
+    environment:
+      PORT: 80
+      HOST: 0.0.0.0
+      POSTGRES_URL:
+      NUXT_OTEL_MODE: otlp
+      NUXT_OTEL_OTLP_ENDPOINT: http://otel-collector:4318
+    develop:
+      watch:
+        # rebuild if package.json is modified
+        - path: ./package.json
+          action: rebuild
+          ignore:
+            - ./node_modules/
+
+        # sync instrumentation file: normal JS and used directly in final image
+        - path: instrumentation.js
+          action: sync
+          initial_sync: true
+          target: /app/instrumentation.js
+
+        # Other TS and Vue files: Rebuild
+        - path: "**/*.ts"
+          action: rebuild
+          ignore:
+            - ./node_modules/
+            - ./.vercel/
+            - ./.output/
+        - path: "**/*.vue"
+          action: rebuild
+          ignore:
+            - ./node_modules/
+            - ./.vercel/
+            - ./.output/
+    env_file: .env.local
+    depends_on:
+      - otel-collector
+
+  # TODO: Persistent data at /data
+  kv:
+    image: redis:8.4
+    restart: always
+    ports:
+      - "6379:6379"
+
+  # TODO: Persistent data at
+  db:
+    image: postgres:19
+    restart: always
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -U "$${POSTGRES_USER:-postgres}" -d "$${POSTGRES_DB:-postgres}" -h localhost || exit 1',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 120s
+    env_file: .env.local
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.162.0
+    volumes:
+      - ./docker/otel/config.yaml:/etc/otelcol/config.yaml
+    ports:
+      - 4317:4317 # OTLP gRPC receiver
+      - 4318:4318 # OTLP http receiver
+      - 13133:13133 # health_check extension

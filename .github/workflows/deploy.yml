@@ -1,0 +1,73 @@
+name: Deploy Personal Website
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }} # see .vercel/project.json
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }} # see .vercel/project.json
+  AUTH_ADMIN_EMAIL: ${{ secrets.AUTH_ADMIN_EMAIL }} # see .env
+  DATABASE_URL: ${{ secrets.DATABASE_URL }} # see .env
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  test:
+    uses: ./.github/workflows/test.yml
+  migrate:
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - name: Run migrations
+        run: npx nuxt db migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Add admin
+        run: pnpm admin
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install PNPM
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Use Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install Vercel CLI
+        run: pnpm install --global vercel@latest
+
+      - name: Pull Vercel Environment Information
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy Project Artifacts to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

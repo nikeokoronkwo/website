@@ -1,0 +1,26 @@
+Hello Nike,
+
+You have received a new message through your website's contact form.
+
+## Contact Information
+
+**Name:** {{ name | capitalize }}
+**Email:** {{ email | default: "Not Provided" }}
+**Phone:** {{ phone |  }}
+
+## Inquiry
+
+**Type:** {{ issue_type | default: "Other" }}
+
+{% if issue_details %}
+**Details:**
+{% for detail in issue_details %}
+- {{ detail | first }}: {{ detail | last }}
+{% endfor %}
+{% endif %}
+
+**Message**
+
+{{ message }}
+
+<small>This is an automated notification. Please use the contact information provided above to respond to the sender.</small>
