@@ -1,10 +1,12 @@
 import {
   context,
   propagation,
+  SpanKind,
   SpanStatusCode,
   trace,
 } from "@opentelemetry/api";
 import { registerOTel } from "@vercel/otel";
+import { defineEventHandler } from "h3";
 import { defineNitroPlugin, useRuntimeConfig } from "nitropack/runtime";
 
 const initializationKey = Symbol.for("nuxt-opentelemetry.initialized");
@@ -46,21 +48,31 @@ export default defineNitroPlugin((nitro) => {
 
   const tracer = trace.getTracer("nuxt-opentelemetry/nitro");
 
-  nitro.hooks.hook("request", (event) => {
-    const parentContext = propagation.extract(
-      context.active(),
-      event.node.req.headers,
-    );
-    const span = tracer.startSpan(
-      `${event.node.req.method ?? "REQUEST"} ${event.path}`,
-      {},
-      parentContext,
-    );
-    event.context.otelSpanName = `${event.node.req.method ?? "REQUEST"} ${event.path}`;
-    span.setAttribute("http.request.method", event.node.req.method ?? "GET");
-    span.setAttribute("url.path", event.path);
-    event.context.otelSpan = span;
-  });
+  // A request hook cannot keep a context active after it returns. Wrap the
+  // dispatcher so middleware, handlers, and their asynchronous work inherit it.
+  const handler = nitro.h3App.handler;
+  nitro.h3App.handler = Object.assign(
+    defineEventHandler((event) => {
+      const parentContext = propagation.extract(
+        context.active(),
+        event.node.req.headers,
+      );
+      const span = tracer.startSpan(
+        `${event.node.req.method ?? "REQUEST"} ${event.path}`,
+        { kind: SpanKind.SERVER },
+        parentContext,
+      );
+      event.context.otelSpanName = `${event.node.req.method ?? "REQUEST"} ${event.path}`;
+      span.setAttribute("http.request.method", event.node.req.method ?? "GET");
+      span.setAttribute("url.path", event.path);
+      event.context.otelSpan = span;
+
+      return context.with(trace.setSpan(parentContext, span), () =>
+        handler(event),
+      );
+    }),
+    handler,
+  );
 
   nitro.hooks.hook("afterResponse", (event) => {
     const span = event.context.otelSpan;
@@ -71,7 +83,7 @@ export default defineNitroPlugin((nitro) => {
     if (statusCode >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
     span.end();
 
-    if (configuredConsole === true && !preloadConsole) {
+    if (diagnosticConsole && !preloadConsole) {
       console.dir(
         {
           name: event.context.otelSpanName,
