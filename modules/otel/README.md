@@ -48,5 +48,9 @@ behavior.
 
 On Vercel, `@vercel/otel` sends server spans to Vercel's tracing collector. The
 Nitro request span reads an incoming W3C `traceparent` and uses it as its parent.
+The module wraps Nitro's H3 dispatcher to keep this server span active throughout
+middleware, handlers, and awaited work. Outbound fetches and custom spans created
+within a handler inherit that request span, while concurrent requests keep
+separate contexts.
 Vercel's automatic framework instrumentation is not available for Nuxt, so the
 module creates its own Nitro request spans.
